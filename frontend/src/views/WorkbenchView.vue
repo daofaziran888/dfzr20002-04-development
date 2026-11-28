@@ -168,12 +168,43 @@ async function submitCreate() {
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    const context = buildActionContext(action, row)
+    const result = await applyAction(meta.key, Number(row.id), action, context)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
   }
+}
+
+function buildActionContext(
+  action: string,
+  row: EntryRow,
+): { operator?: string; options?: Record<string, string | number> } {
+  // 方案审核：必须声明办理人，委托生效后只有当前审核人能提交。
+  if (meta.key === 'design' && action === '审核方案') {
+    const operator = window.prompt(
+      `请输入「${String(row['登记编号'] ?? row.id)}」的审核办理人（委托生效后仅当前审核人可提交）`,
+      String(row['审核人'] ?? ''),
+    )
+    if (operator === null) throw new Error('已取消审核')
+    if (!operator.trim()) throw new Error('审核办理人不能为空')
+    return { operator: operator.trim() }
+  }
+  // 物料领用：必须关联一笔有效审核签结。
+  if (meta.key === 'material' && action === '领用物料') {
+    const signoffText = window.prompt(
+      `请输入「${String(row['物料名称'] ?? row.id)}」领料关联的审核签结编号（SIGN 数字 id）`,
+      '',
+    )
+    if (signoffText === null) throw new Error('已取消领料')
+    const signoffId = Number(signoffText.trim())
+    if (!Number.isInteger(signoffId) || signoffId <= 0) {
+      throw new Error('领料必须关联一笔有效的审核签结')
+    }
+    return { options: { signoff_id: signoffId } }
+  }
+  return {}
 }
 
 async function reload() {

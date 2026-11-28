@@ -10,6 +10,9 @@ from typing import Any
 
 from app.seed import SEED_ROWS
 
+# 审核委托引擎的内部表，不作为通用业务模块暴露到运营概览/健康检查。
+INTERNAL_TABLES = {"review_delegation", "review_todo", "review_signoff"}
+
 
 class EventLog:
     """记录所有跨模块有意义的业务事件，用于执行历史重建。"""
@@ -113,7 +116,7 @@ class MemoryStore:
                 self._booth_handover_index.setdefault(booth_no, []).append(row)
 
     def module_names(self) -> list[str]:
-        return sorted(self._tables)
+        return sorted(name for name in self._tables if name not in INTERNAL_TABLES)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         if module not in self._tables:

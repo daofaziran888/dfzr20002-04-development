@@ -87,7 +87,17 @@ class BaseModuleService:
         """子类覆写：返回 (是否允许, 拒绝原因)。"""
         return True, ""
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
+    def run_action(
+        self,
+        entry_id: int,
+        action: str,
+        *,
+        operator: str = "",
+        remark: str = "",
+        options: dict[str, Any] | None = None,
+    ) -> tuple[dict[str, Any] | None, str]:
+        """执行动作。operator/remark/options 为可选上下文，供有审核人、签结
+        等业务差异的子类覆写时使用，默认实现保持原有行为。"""
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"

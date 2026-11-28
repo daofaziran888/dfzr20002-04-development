@@ -77,5 +77,19 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 审核委托与领料签结
+
+方案设计的审核权可由负责人按「展位 + 方案」临时委托给同事，规则见
+`docs/design-review-delegation.md`，领域逻辑集中在
+`backend/app/services/delegation.py`：
+
+- 委托生效后原审核人（含已打开）的审核待办全部失效，受托审核人收到新待办；
+  委托结束后审核权悬空，原审核人不能再领取新审批，需重新委托。
+- 审核通过生成审核签结；搭建物料「领用物料」必须关联与物料同展位的有效签结，
+  无签结、跨展位、已失效签结一律拒绝。
+- 接口：`/api/exhibition/delegations`、`/api/exhibition/review-todos`、
+  `/api/exhibition/review-signoffs`；前端入口为「审核委托」工作台（`/delegation`）。
+- 场景测试：`backend/tests/test_delegation.py`，HTTP 冒烟：`backend/tests/smoke_http.py`。
+
 领域：应用开发
 子方向：web前端/全栈开发

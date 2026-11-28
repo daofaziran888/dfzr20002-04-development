@@ -29,3 +29,7 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 动作办理人（如审核方案的审核人），可选，缺省时沿用旧行为。
+    operator: str | None = None
+    # 动作附加参数（如领料关联的 signoff_id），可选。
+    options: dict[str, Any] = Field(default_factory=dict)
